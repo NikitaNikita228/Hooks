@@ -1,266 +1,131 @@
-import { useEffect, useState } from "react";
+import useTheme from "@/hooks/useTheme";
 import {
+  ActivityIndicator,
   FlatList,
-  View,
   StyleSheet,
-  TextInput,
-  TouchableOpacity,
   Text,
+  View,
 } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
 
-import useTheme, { ColorScheme } from "@/hooks/useTheme";
-import { useMutation, useQuery } from "convex/react";
-import { api } from "@/convex/_generated/api";
-import { Id } from "@/convex/_generated/dataModel";
+import { useEffect, useState } from "react";
 
-export default function HomeScreen() {
-  const { colors } = useTheme();
-  const [text, setText] = useState<string>("");
-  const homeStyles = createStyles(colors);
-
-  const createNote = useMutation(api.notes.createNote);
-  const notes = useQuery(api.notes.getNotes);
-  const deleteNote = useMutation(api.notes.deleteNote);
-
-  const handleAddNote = async () => {
-    if (!text.trim()) return;
-    const newNote = {
-      title: text,
-      completed: false,
-    };
-
-    await createNote(newNote);
-
-    setText("");
-  };
-
-  const handleRemoveNote = (id: Id<"notes">) => {
-    deleteNote({ id });
-  };
-
-  return (
-    <View style={homeStyles.container}>
-      {/* Заголовок екрана */}
-      <View style={homeStyles.header}>
-        <View style={homeStyles.titleContainer}>
-          <View style={homeStyles.iconContainer}>
-            <Ionicons name="flash-outline" size={28} color="#fff" />
-          </View>
-
-          <View style={homeStyles.titleTextContainer}>
-            <Text style={homeStyles.title}>Today&apos;s Tasks</Text>
-            <Text style={homeStyles.subtitle}>10 of 20 completed</Text>
-          </View>
-        </View>
-      </View>
-      {/* Поле для введення нотатки та кнопка відправки */}
-      <View style={homeStyles.inputSection}>
-        <View style={homeStyles.inputWrapper}>
-          <TextInput
-            style={homeStyles.input}
-            placeholder="What needs to be done?"
-            value={text}
-            onChangeText={setText}
-            placeholderTextColor={colors.textMuted}
-          />
-          <TouchableOpacity
-            onPress={handleAddNote}
-            activeOpacity={0.8}
-            disabled={!text.trim()}
-            style={[
-              homeStyles.addButton,
-              !text.trim() && homeStyles.addButtonDisabled,
-            ]}
-          >
-            <Ionicons name="add" size={24} color="#ffffff" />
-          </TouchableOpacity>
-        </View>
-      </View>
-
-      {/* Списковий компонент FlatList для рендерингу елементів */}
-      <FlatList
-        showsVerticalScrollIndicator={false}
-        data={notes}
-        keyExtractor={(item) => item._id}
-        renderItem={({ item }) => (
-          <View style={homeStyles.todoItemWrapper}>
-            <View style={homeStyles.todoItem}>
-              <View style={homeStyles.todoTextContainer}>
-                <Text
-                  style={[
-                    homeStyles.todoText,
-                    item.completed && {
-                      textDecorationLine: "line-through",
-                      color: colors.textMuted,
-                      opacity: 0.6,
-                    },
-                  ]}
-                >
-                  {item.title}
-                </Text>
-
-                <View style={homeStyles.todoActions}>
-                  <TouchableOpacity
-                    onPress={() => {
-                      handleRemoveNote(item._id);
-                    }}
-                    activeOpacity={0.8}
-                  >
-                    <View style={homeStyles.actionButton}>
-                      <Ionicons name="trash-outline" size={20} color="#fff" />
-                    </View>
-                  </TouchableOpacity>
-                </View>
-              </View>
-            </View>
-          </View>
-        )}
-      />
-    </View>
-  );
+interface Post{
+    id:number;
+    title:string;
+    body:string;
 }
 
-const createStyles = (colors: ColorScheme) =>
-  StyleSheet.create({
-    container: {
-      flex: 1,
-      backgroundColor: colors.bg,
-      paddingHorizontal: 24,
+export default function Index(){
+
+    const {colors}=useTheme();
+    const styles=createStyles(colors);
+    const [posts,setPosts]=useState<Post[]>([]);
+    const [loading,setLoading]=useState(true);
+    const [error,setError]=useState("");
+
+    useEffect(()=>{
+        async function loadNews(){
+            try{
+                const response=await fetch(
+                    "https://jsonplaceholder.typicode.com/posts?_limit=10"
+                );
+                if(!response.ok){
+                    throw new Error("Failed loading news");
+                }
+                const data=await response.json();
+                setPosts(data);
+
+            }catch(e:any){
+                setError(e.message);
+            }finally{
+                setLoading(false);
+            }
+
+        }
+        loadNews();
+    },[]);
+
+    if(loading){
+        return(
+            <View style={styles.center}>
+                <ActivityIndicator
+                    size="large"
+                    color={colors.primary}
+                />
+            </View>
+        );
+    }
+
+    if(error){
+        return(
+            <View style={styles.center}>
+                <Text style={styles.error}>{error}</Text>
+            </View>
+        );
+    }
+    return(
+        <View style={styles.container}>
+            <FlatList
+                data={posts}
+                keyExtractor={(item)=>item.id.toString()}
+                showsVerticalScrollIndicator={false}
+                renderItem={({item})=>(
+                    <View style={styles.card}>
+                        <Text style={styles.title}>
+                            {item.title}
+                        </Text>
+                        <Text style={styles.body}>
+                            {item.body}
+                        </Text>
+                    </View>
+                )}
+            />
+        </View>
+    );
+}
+
+const createStyles=(colors:any)=>StyleSheet.create({
+    container:{
+        flex:1,
+        backgroundColor:colors.bg,
+        padding:16,
     },
-    header: {
-      paddingVertical: 32,
-      paddingBottom: 24,
+    center:{
+        flex:1,
+        justifyContent:"center",
+        alignItems:"center",
+        backgroundColor:colors.bg,
     },
-    titleContainer: {
-      flexDirection: "row",
-      alignItems: "center",
-      marginBottom: 20,
+    card:{
+        backgroundColor:colors.surface,
+        borderRadius:16,
+        padding:16,
+        marginBottom:16,
+        borderWidth:1,
+        borderColor:colors.border,
+
+        shadowColor:colors.shadow,
+        shadowOpacity:0.15,
+        shadowRadius:8,
+        shadowOffset:{
+            width:0,
+            height:2,
+        },
+        elevation:3,
     },
-    iconContainer: {
-      width: 56,
-      height: 56,
-      borderRadius: 16,
-      justifyContent: "center",
-      alignItems: "center",
-      marginRight: 16,
-      backgroundColor: colors.primary,
+    title:{
+        fontSize:20,
+        fontWeight:"700",
+        color:colors.text,
+        marginBottom:10,
     },
-    titleTextContainer: {
-      flex: 1,
+    body:{
+        fontSize:16,
+        color:colors.textMuted,
+        lineHeight:24,
     },
-    title: {
-      fontSize: 32,
-      fontWeight: "700",
-      letterSpacing: -1,
-      marginBottom: 4,
-      color: colors.text,
-    },
-    subtitle: {
-      fontSize: 17,
-      fontWeight: "500",
-      color: colors.textMuted,
-    },
-    inputSection: {
-      paddingBottom: 24,
-    },
-    inputWrapper: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 12,
-      backgroundColor: colors.surface,
-      borderRadius: 20,
-      padding: 8,
-      shadowColor: "#000",
-      shadowOffset: {
-        width: 0,
-        height: 4,
-      },
-      shadowOpacity: 0.1,
-      shadowRadius: 8,
-      elevation: 8,
-    },
-    input: {
-      flex: 1,
-      fontSize: 17,
-      paddingHorizontal: 16,
-      paddingVertical: 12,
-      color: colors.text,
-      backgroundColor: colors.backgrounds.input,
-      borderRadius: 16,
-    },
-    addButton: {
-      width: 56,
-      height: 56,
-      borderRadius: 28,
-      justifyContent: "center",
-      alignItems: "center",
-      backgroundColor: colors.primary,
-      shadowColor: colors.primary,
-      shadowOffset: {
-        width: 0,
-        height: 4,
-      },
-      shadowOpacity: 0.3,
-      shadowRadius: 8,
-      elevation: 8,
-    },
-    addButtonDisabled: {
-      backgroundColor: colors.textMuted,
-      opacity: 0.5,
-      shadowOpacity: 0,
-      elevation: 0,
-    },
-    todoItemWrapper: {
-      marginVertical: 12,
-    },
-    todoItem: {
-      flexDirection: "row" as const,
-      alignItems: "flex-start" as const,
-      padding: 20,
-      borderRadius: 20,
-      shadowColor: "#000",
-      shadowOffset: {
-        width: 0,
-        height: 4,
-      },
-      shadowOpacity: 0.1,
-      shadowRadius: 8,
-      elevation: 8,
-      backgroundColor: colors.surface,
-    },
-    checkbox: {
-      marginRight: 16,
-      marginTop: 2,
-    },
-    checkboxInner: {
-      width: 32,
-      height: 32,
-      borderRadius: 16,
-      borderWidth: 2,
-      justifyContent: "center" as const,
-      alignItems: "center" as const,
-    },
-    todoTextContainer: {
-      flex: 1,
-    },
-    todoText: {
-      fontSize: 17,
-      lineHeight: 24,
-      fontWeight: "500" as const,
-      marginBottom: 16,
-      color: colors.text,
-    },
-    todoActions: {
-      flexDirection: "row" as const,
-      gap: 12,
-    },
-    actionButton: {
-      width: 40,
-      height: 40,
-      borderRadius: 20,
-      justifyContent: "center" as const,
-      alignItems: "center" as const,
-      backgroundColor: colors.danger,
-    },
-  });
+    error:{
+        color:colors.danger,
+        fontSize:18,
+    }
+});

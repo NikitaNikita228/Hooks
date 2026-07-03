@@ -5,9 +5,8 @@ import {
   useEffect,
   useState,
 } from "react";
-
 import AsyncStorage from "@react-native-async-storage/async-storage";
-
+ 
 // Інтерфейс для опису структури кольорів теми
 export interface ColorScheme {
   bg: string;
@@ -36,7 +35,7 @@ export interface ColorScheme {
   };
   statusBarStyle: "light-content" | "dark-content";
 }
-
+ 
 // Налаштування світлої теми
 const lightColors: ColorScheme = {
   bg: "#F9FAFB",
@@ -65,7 +64,7 @@ const lightColors: ColorScheme = {
   },
   statusBarStyle: "dark-content" as const,
 };
-
+ 
 // Налаштування темної теми
 const darkColors: ColorScheme = {
   bg: "#09090B", // Zinc 950
@@ -94,47 +93,47 @@ const darkColors: ColorScheme = {
   },
   statusBarStyle: "light-content" as const,
 };
-
+ 
 interface ThemeContexType {
   isDarkMode: boolean;
   colors: ColorScheme;
   toggleDarkMode: () => void;
 }
-
+ 
 // Створення контексту
 export const ThemeContext = createContext<undefined | ThemeContexType>(
   undefined,
 );
-
+ 
 // Провайдер теми, який обгортає компоненти додатку
 export const ThemeProvider = ({ children }: { children: ReactNode }) => {
   const [isDarkMode, setIsDarkMode] = useState(false);
-
+ 
   // Зчитування збереженого стану під час запуску додатку
   useEffect(() => {
     AsyncStorage.getItem("darkMode").then((value) => {
       if (value) setIsDarkMode(JSON.parse(value));
     });
   }, []);
-
+ 
   // Перемикач теми із записом у AsyncStorage
   const toggleDarkMode = async () => {
     const newMode = !isDarkMode;
     setIsDarkMode(newMode);
     await AsyncStorage.setItem("darkMode", JSON.stringify(newMode));
   };
-
+ 
   const theme = {
     isDarkMode,
     toggleDarkMode,
     colors: isDarkMode ? darkColors : lightColors,
   };
-
+ 
   return (
     <ThemeContext.Provider value={theme}>{children}</ThemeContext.Provider>
   );
 };
-
+ 
 // Створення кастомного хука для зручного використання теми в компонентах
 const useTheme = () => {
   const context = useContext(ThemeContext);
@@ -143,5 +142,5 @@ const useTheme = () => {
   }
   return context;
 };
-
+ 
 export default useTheme;

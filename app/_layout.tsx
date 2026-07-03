@@ -1,5 +1,5 @@
 import { Stack } from "expo-router";
-import { ThemeProvider } from "@/hooks/useTheme";
+import { ThemeProvider } from "../hooks/useTheme";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ConvexProvider, ConvexReactClient } from "convex/react";
 
